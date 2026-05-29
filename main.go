@@ -1,38 +1,41 @@
 package main
 
 import (
-	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"os"
+	"strings"
 )
 
 func main() {
-	fmt.Println("Listening on port :6379")
-
+	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	slog.SetDefault(logger)
+	logger.Info("Listening on port :6379")
 	l, err := net.Listen("tcp", ":6379")
 	if err != nil {
-		fmt.Println(err)
-		return
+		logger.Error(err.Error())
+		os.Exit(1)
 	}
 
-	// Listen for connections
 	conn, err := l.Accept()
 	if err != nil {
-		fmt.Println(err)
-		return
+		logger.Error(err.Error())
+		os.Exit(1)
 	}
 
 	defer conn.Close()
 
 	file, err := os.OpenFile("logs.aof", os.O_APPEND|os.O_RDWR|os.O_CREATE, 0644)
 	if err != nil {
-		fmt.Println("error opening a new file", err)
-		return
+		logger.Error("failed to open logs.aof file",
+			"err", err,
+		)
+		os.Exit(1)
 	}
 
 	err, mp := dumpAOF(file)
-	fmt.Println("MAP", mp)
+	logger.Info("Uploaded map content", "mp", mp)
 	connection_done := false
 	for {
 		buf := make([]byte, 1024)
@@ -41,8 +44,10 @@ func main() {
 			if err == io.EOF {
 				break
 			}
-			fmt.Println("error reading from client: ", err.Error())
-			os.Exit(1)
+			logger.Error("error reading from client: ",
+				"err", err,
+			)
+			continue
 		}
 
 		if !connection_done {
@@ -57,7 +62,8 @@ func main() {
 			if err != nil {
 				conn.Write([]byte(err.Error()))
 			} else {
-				if command[0] == "DEL" || command[0] == "SET" {
+				method := strings.ToUpper(command[0])
+				if method == "DEL" || method == "SET" {
 					WriteAOF(buf, file)
 				}
 				res = "+" + res + "\r\n"

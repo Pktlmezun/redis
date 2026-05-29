@@ -3,23 +3,21 @@ package main
 import (
 	"bufio"
 	"bytes"
-	"fmt"
 	"io"
+	"log/slog"
 	"os"
 )
 
 func WriteAOF(buf []byte, file *os.File) {
 	buf = bytes.Trim(buf, "\x00")
-
 	_, err := file.Write(buf)
 	if err != nil {
-
-		fmt.Println("Error writing to file", err)
+		slog.Error("faield writing to file", "err", err)
 	}
+	slog.Info("written to file", "command", buf)
 }
 
 func dumpAOF(file *os.File) (error, map[string]string) {
-
 	mp := map[string]string{}
 	reader := bufio.NewReader(file)
 	first := true
@@ -46,7 +44,7 @@ func dumpAOF(file *os.File) (error, map[string]string) {
 		command := Parse([]byte(buf))
 		errApply, _ := ApplyCommand(command, mp)
 		if errApply != nil {
-			fmt.Println("error applying command:", command, errApply)
+			slog.Error("failed applying command: ", "command", command, "err", errApply)
 		}
 		if err == io.EOF {
 			break
