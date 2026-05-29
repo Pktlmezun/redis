@@ -1,0 +1,79 @@
+package main
+
+import (
+	"errors"
+)
+
+func isNewLine(l int, buf []byte) bool {
+	if l+1 >= len(buf) {
+		return false
+	}
+	if buf[l] == 13 && buf[l+1] == 10 {
+		return true
+	}
+	return false
+}
+
+func isDollarSign(l int, buf []byte) bool {
+	if l < len(buf) && buf[l] == 36 {
+		return true
+	}
+	return false
+}
+
+func Parse(buf []byte) []string {
+	var size int = 0
+	if buf[0] == 42 {
+		size = int(buf[1]) - 48
+	}
+	command := make([]string, size)
+
+	l := 2 // pointer in buf
+	for i := 0; i < size; i++ {
+		if !isNewLine(l, buf) { // \r\n$
+			// TODO: error
+		}
+		l += 2
+		if !isDollarSign(l, buf) {
+			// TODO: error
+		}
+		l += 1
+		str_len := int(buf[l]) - 48
+		l += 1
+		if !isNewLine(l, buf) { // \r\n$
+			// TODO: error
+		}
+		l += 2
+		command[i] = string(buf[l : l+str_len])
+		l += str_len
+	}
+	return command
+}
+
+func ApplyCommand(command []string, mp map[string]string) (error, string) {
+	switch command[0] {
+	case "GET":
+		if len(command) != 2 {
+			return errors.New("Get command should have len 2"), ""
+		}
+		return nil, Get(command[1], mp)
+
+	case "SET":
+		if len(command) != 3 {
+			return errors.New("Set command should have len 3"), ""
+		}
+		Set(command[1], command[2], mp)
+		return nil, "OK"
+	case "DEL":
+		if len(command) != 2 {
+			return errors.New("Del command should have len 2"), ""
+		}
+		error := Del(command[1], mp)
+		if error != nil {
+			return error, ""
+		}
+		return nil, "OK"
+	default:
+		return errors.New("Unknown command"), ""
+	}
+}
