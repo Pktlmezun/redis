@@ -8,34 +8,8 @@ import (
 	"strings"
 )
 
-func main() {
-	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
-	slog.SetDefault(logger)
-	logger.Info("Listening on port :6379")
-	l, err := net.Listen("tcp", ":6379")
-	if err != nil {
-		logger.Error(err.Error())
-		os.Exit(1)
-	}
-
-	conn, err := l.Accept()
-	if err != nil {
-		logger.Error(err.Error())
-		os.Exit(1)
-	}
-
+func handleConnection(conn net.Conn, mp map[string]string, file *os.File, logger *slog.Logger) {
 	defer conn.Close()
-
-	file, err := os.OpenFile("logs.aof", os.O_APPEND|os.O_RDWR|os.O_CREATE, 0644)
-	if err != nil {
-		logger.Error("failed to open logs.aof file",
-			"err", err,
-		)
-		os.Exit(1)
-	}
-
-	err, mp := dumpAOF(file)
-	logger.Info("Uploaded map content", "mp", mp)
 	connection_done := false
 	for {
 		buf := make([]byte, 1024)
@@ -70,6 +44,37 @@ func main() {
 				conn.Write([]byte(res))
 			}
 		}
-
 	}
+}
+
+func main() {
+	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+	slog.SetDefault(logger)
+	logger.Info("Listening on port :6379")
+	l, err := net.Listen("tcp", ":6379")
+	if err != nil {
+		logger.Error(err.Error())
+		os.Exit(1)
+	}
+
+	file, err := os.OpenFile("logs.aof", os.O_APPEND|os.O_RDWR|os.O_CREATE, 0644)
+	if err != nil {
+		logger.Error("failed to open logs.aof file",
+			"err", err,
+		)
+		os.Exit(1)
+	}
+
+	err, mp := dumpAOF(file)
+	logger.Info("Uploaded map content", "mp", mp)
+
+	for {
+		conn, err := l.Accept()
+		if err != nil {
+			logger.Error(err.Error())
+			os.Exit(1)
+		}
+		go handleConnection(conn, mp, file, logger)
+	}
+
 }
