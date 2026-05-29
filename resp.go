@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"strings"
 )
 
 func isNewLine(l int, buf []byte) bool {
@@ -51,7 +52,8 @@ func Parse(buf []byte) []string {
 }
 
 func ApplyCommand(command []string, mp map[string]string) (error, string) {
-	switch command[0] {
+	method := strings.ToUpper(command[0])
+	switch method {
 	case "GET":
 		if len(command) != 2 {
 			return errors.New("Get command should have len 2"), ""
