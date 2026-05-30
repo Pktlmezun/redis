@@ -39,8 +39,11 @@ func Parse(buf []byte) []string {
 			// TODO: error
 		}
 		l += 1
-		str_len := int(buf[l]) - 48
-		l += 1
+		str_len := 0
+		for l < len(buf) && buf[l] >= '0' && buf[l] <= '9' {
+			str_len = 10*str_len + int(buf[l]) - 48
+			l++
+		}
 		if !isNewLine(l, buf) { // \r\n$
 			// TODO: error
 		}
@@ -75,6 +78,13 @@ func ApplyCommand(command []string, mp map[string]string) (error, string) {
 			return error, ""
 		}
 		return nil, "OK"
+	case "PING":
+		return nil, Pong()
+	case "ECHO":
+		if len(command) != 2 {
+			return errors.New("error: wrong number of arguments for 'echo' command"), ""
+		}
+		return nil, Echo(command[1:])
 	default:
 		return errors.New("Unknown command"), ""
 	}

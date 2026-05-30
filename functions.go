@@ -2,6 +2,8 @@ package main
 
 import (
 	"errors"
+	"fmt"
+	"strings"
 )
 
 func Get(key string, mp map[string]string) string {
@@ -23,4 +25,14 @@ func Del(key string, mp map[string]string) error {
 	}
 	delete(mp, key)
 	return nil
+}
+
+func Pong() string {
+	return "PONG"
+}
+
+func Echo(commands []string) string {
+	fmt.Println(commands)
+	fmt.Println(strings.Join(commands, " "))
+	return strings.Join(commands, " ")
 }
