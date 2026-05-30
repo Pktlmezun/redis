@@ -85,6 +85,11 @@ func ApplyCommand(command []string, mp map[string]string) (error, string) {
 			return errors.New("error: wrong number of arguments for 'echo' command"), ""
 		}
 		return nil, Echo(command[1:])
+	case "EXISTS":
+		if len(command) != 2 {
+			return errors.New("error: wrong number of arguments for 'exists' command"), ""
+		}
+		return nil, Exists(command[1], mp)
 	default:
 		return errors.New("Unknown command"), ""
 	}

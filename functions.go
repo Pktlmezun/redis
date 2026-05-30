@@ -36,3 +36,11 @@ func Echo(commands []string) string {
 	fmt.Println(strings.Join(commands, " "))
 	return strings.Join(commands, " ")
 }
+
+func Exists(key string, mp map[string]string) string { // TODO: should return int
+	_, ok := mp[key]
+	if ok {
+		return "1"
+	}
+	return "0"
+}
