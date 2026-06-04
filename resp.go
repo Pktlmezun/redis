@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 )
 
@@ -54,26 +55,25 @@ func Parse(buf []byte) []string {
 	return command
 }
 
-func ApplyCommand(command []string, mp map[string]string) (error, string) {
+func ApplyCommand(command []string, mp map[string]string, expires map[string]int64) (error, string) {
 	method := strings.ToUpper(command[0])
 	switch method {
 	case "GET":
 		if len(command) != 2 {
 			return errors.New("Get command should have len 2"), ""
 		}
-		return nil, Get(command[1], mp)
-
+		return nil, Get(command[1], mp, expires)
 	case "SET":
 		if len(command) != 3 {
 			return errors.New("Set command should have len 3"), ""
 		}
-		Set(command[1], command[2], mp)
+		Set(command[1], command[2], mp, expires)
 		return nil, "OK"
 	case "DEL":
 		if len(command) != 2 {
 			return errors.New("Del command should have len 2"), ""
 		}
-		error := Del(command[1], mp)
+		error := Del(command[1], mp, expires)
 		if error != nil {
 			return error, ""
 		}
@@ -90,6 +90,17 @@ func ApplyCommand(command []string, mp map[string]string) (error, string) {
 			return errors.New("error: wrong number of arguments for 'exists' command"), ""
 		}
 		return nil, Exists(command[1], mp)
+	case "KEYS":
+		if len(command) != 2 {
+			return errors.New("error: wrong number of arguments for 'keys' command"), ""
+		}
+		fmt.Println(Keys(command[1], mp))
+		return nil, Keys(command[1], mp)
+	case "DBSIZE":
+		if len(command) != 1 {
+			return errors.New("error: wrong number of arguments for 'dbsize' command"), ""
+		}
+		return nil, Dbsize(mp)
 	default:
 		return errors.New("Unknown command"), ""
 	}

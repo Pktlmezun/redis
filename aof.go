@@ -19,6 +19,7 @@ func WriteAOF(buf []byte, file *os.File) {
 
 func dumpAOF(file *os.File) (error, map[string]string) {
 	mp := map[string]string{}
+	expires := map[string]int64{}
 	reader := bufio.NewReader(file)
 	first := true
 	var buf []byte
@@ -42,7 +43,7 @@ func dumpAOF(file *os.File) (error, map[string]string) {
 			buf = buf[:len(buf)-1]
 		}
 		command := Parse([]byte(buf))
-		errApply, _ := ApplyCommand(command, mp)
+		errApply, _ := ApplyCommand(command, mp, expires)
 		if errApply != nil {
 			slog.Error("failed applying command: ", "command", command, "err", errApply)
 		}
