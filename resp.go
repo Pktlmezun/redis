@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 )
 
@@ -55,52 +56,83 @@ func Parse(buf []byte) []string {
 	return command
 }
 
-func ApplyCommand(command []string, mp map[string]string, expires map[string]int64) (error, string) {
-	method := strings.ToUpper(command[0])
+func ApplyCommand(args []string, r *RedisDB) (error, string) {
+	method := strings.ToUpper(args[0])
 	switch method {
 	case "GET":
-		if len(command) != 2 {
+		if len(args) != 2 {
 			return errors.New("Get command should have len 2"), ""
 		}
-		return nil, Get(command[1], mp, expires)
+		return nil, r.Get(args[1])
 	case "SET":
-		if len(command) != 3 {
-			return errors.New("Set command should have len 3"), ""
+		if len(args) <= 2 {
+			return errors.New("error: wrong number of arguments for 'set' command"), ""
 		}
-		Set(command[1], command[2], mp, expires)
+		key := args[1]
+		value := args[2]
+		ttl := int64(0)
+
+		for i := 3; i < len(args); i++ {
+			args[i] = strings.ToUpper(args[i])
+			if args[i] == "EX" {
+				if i+1 >= len(args) {
+					return errors.New("error: EX requires an argument after it"), ""
+				}
+				sec, err := strconv.Atoi(args[i+1])
+				if err != nil {
+					return errors.New("error: EX requires an integer as its argument"), ""
+				}
+				ttl = int64(sec)
+				i++
+			} else if args[i] == "PX" {
+				if i+1 >= len(args) {
+					return errors.New("error: PX requires an argument after it"), ""
+				}
+				ms, err := strconv.Atoi(args[i+1])
+				if err != nil {
+					return errors.New("error: PX requires an integer as its argument"), ""
+				}
+				ttl = int64(ms / 1000)
+				i++
+			} else {
+				fmt.Println(args[i])
+				return errors.New("error: Unknown argument for set command"), ""
+			}
+		}
+		r.Set(key, value, ttl)
 		return nil, "OK"
 	case "DEL":
-		if len(command) != 2 {
+		if len(args) != 2 {
 			return errors.New("Del command should have len 2"), ""
 		}
-		error := Del(command[1], mp, expires)
+		error := r.Del(args[1])
 		if error != nil {
 			return error, ""
 		}
 		return nil, "OK"
 	case "PING":
-		return nil, Pong()
+		return nil, r.Pong()
 	case "ECHO":
-		if len(command) != 2 {
+		if len(args) != 2 {
 			return errors.New("error: wrong number of arguments for 'echo' command"), ""
 		}
-		return nil, Echo(command[1:])
+		return nil, r.Echo(args[1:])
 	case "EXISTS":
-		if len(command) != 2 {
+		if len(args) != 2 {
 			return errors.New("error: wrong number of arguments for 'exists' command"), ""
 		}
-		return nil, Exists(command[1], mp)
+		return nil, r.Exists(args[1])
 	case "KEYS":
-		if len(command) != 2 {
+		if len(args) != 2 {
 			return errors.New("error: wrong number of arguments for 'keys' command"), ""
 		}
-		fmt.Println(Keys(command[1], mp))
-		return nil, Keys(command[1], mp)
+		fmt.Println(r.Keys(args[1]))
+		return nil, r.Keys(args[1])
 	case "DBSIZE":
-		if len(command) != 1 {
+		if len(args) != 1 {
 			return errors.New("error: wrong number of arguments for 'dbsize' command"), ""
 		}
-		return nil, Dbsize(mp)
+		return nil, r.Dbsize()
 	default:
 		return errors.New("Unknown command"), ""
 	}

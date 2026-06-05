@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-func handleConnection(conn net.Conn, config *RedisConfig, file *os.File, logger *slog.Logger) {
+func handleConnection(conn net.Conn, redisDB *RedisDB, file *os.File, logger *slog.Logger) {
 	defer conn.Close()
 	connection_done := false
 	for {
@@ -32,7 +32,7 @@ func handleConnection(conn net.Conn, config *RedisConfig, file *os.File, logger 
 
 		command := Parse(buf)
 		if command[0] != "COMMAND" {
-			err, res := ApplyCommand(command, config.mp, config.expires)
+			err, res := ApplyCommand(command, redisDB)
 			if err != nil {
 				conn.Write([]byte(err.Error()))
 			} else {
@@ -65,8 +65,9 @@ func main() {
 		os.Exit(1)
 	}
 
-	cnfg := NewConfig(file)
-	logger.Info("Uploaded map content", "mp", cnfg.mp, "expires: ", cnfg.expires)
+	redisDB := NewRedisDB(file)
+	dumpAOF(file, redisDB)
+	logger.Info("Uploaded map content", "mp", redisDB.mp, "expires: ", redisDB.expires)
 
 	for {
 		conn, err := l.Accept()
@@ -74,7 +75,7 @@ func main() {
 			logger.Error(err.Error())
 			os.Exit(1)
 		}
-		go handleConnection(conn, cnfg, file, logger)
+		go handleConnection(conn, redisDB, file, logger)
 	}
 
 }
